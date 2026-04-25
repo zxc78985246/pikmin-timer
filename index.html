@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🍄 皮克敏蘑菇助手</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0d1a12;
+  --surface: #162119;
+  --surface2: #1e2e22;
+  --border: rgba(100,200,120,0.15);
+  --green: #4ecb71;
+  --green-dim: #2a7a45;
+  --yellow: #f5c842;
+  --red: #f05050;
+  --red-dim: #8b2020;
+  --text: #d8f0dc;
+  --text-dim: #7aaa88;
+  --text-muted: #4a6a52;
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans TC', sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* Background texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 60% 40% at 20% 10%, rgba(40,120,60,0.18) 0%, transparent 70%),
+    radial-gradient(ellipse 50% 60% at 80% 80%, rgba(20,80,40,0.15) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; max-width: 520px; margin: 0 auto; padding: 0 16px 120px; }
+
+/* Header */
+.header {
+  text-align: center;
+  padding: 32px 0 20px;
+}
+.header-icon { font-size: 48px; line-height: 1; margin-bottom: 8px; }
+.header h1 {
+  font-family: 'Nunito', sans-serif;
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--green);
+  letter-spacing: 0.5px;
+}
+.header p { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+
+/* Flash alert */
+#flash-alert {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  background: var(--red);
+  color: #fff;
+  text-align: center;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  padding: 14px;
+  z-index: 9999;
+  animation: flashblink 0.5s infinite alternate;
+}
+@keyframes flashblink { from { opacity: 1; } to { opacity: 0.5; } }
+
+/* Favourites */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.favs-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  margin-bottom: 20px;
+  scrollbar-width: none;
+}
+.favs-scroll::-webkit-scrollbar { display: none; }
+.fav-chip {
+  flex-shrink: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--text-dim);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+  display: flex; align-items: center; gap: 6px;
+}
+.fav-chip:hover { background: var(--surface2); border-color: var(--green-dim); color: var(--text); }
+.fav-chip .fav-del {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 0 0 0 2px;
+  line-height: 1;
+}
+.fav-chip .fav-del:hover { color: var(--red); }
+.fav-add-btn {
+  flex-shrink: 0;
+  background: transparent;
+  border: 1px dashed var(--text-muted);
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.fav-add-btn:hover { border-color: var(--green-dim); color: var(--green); }
+
+/* Input card */
+.input-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  margin-bottom: 20px;
+}
+.input-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.field label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+}
+.field input {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 14px;
+  color: var(--text);
+  font-family: inherit;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+.field input:focus { outline: none; border-color: var(--green-dim); }
+.field input::placeholder { color: var(--text-muted); }
+.time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.time-row input { text-align: center; font-family: 'Nunito', sans-serif; font-weight: 700; font-size: 16px; }
+.add-btn {
+  width: 100%;
+  background: var(--green);
+  color: #0d1a12;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 15px;
+  cursor: pointer;
+  transition: all 0.15s;
+  letter-spacing: 0.5px;
+}
+.add-btn:hover { background: #5fdb82; transform: translateY(-1px); }
+.add-btn:active { transform: scale(0.98); }
+
+/* List */
+.list-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.list-meta span { font-size: 12px; color: var(--text-muted); }
+.list-meta button {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+.list-meta button:hover { color: var(--red); border-color: var(--red-dim); }
+
+.entry {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+}
+.entry::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--green-dim);
+  border-radius: 3px 0 0 3px;
+}
+.entry.urgent { border-color: rgba(240,80,80,0.4); }
+.entry.urgent::before { background: var(--red); }
+.entry.done { border-color: var(--border); opacity: 0.5; }
+.entry.done::before { background: var(--text-muted); }
+
+.entry-icon { font-size: 24px; flex-shrink: 0; }
+.entry-info { flex: 1; min-width: 0; }
+.entry-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.entry-sub { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+.entry-badge {
+  display: inline-block;
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 10px;
+  background: rgba(78,203,113,0.12);
+  color: var(--green);
+  margin-left: 6px;
+  font-weight: 600;
+}
+.entry-badge.urgent { background: rgba(240,80,80,0.15); color: var(--red); }
+.entry-badge.done { background: rgba(100,100,100,0.15); color: var(--text-muted); }
+
+.entry-countdown {
+  font-family: 'Nunito', sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  color: var(--green);
+  flex-shrink: 0;
+  min-width: 64px;
+  text-align: right;
+}
+.entry-countdown.urgent { color: var(--red); animation: pulse 0.8s infinite alternate; }
+.entry-countdown.done { color: var(--text-muted); font-size: 14px; }
+@keyframes pulse { from { opacity: 1; } to { opacity: 0.5; } }
+
+.del-btn {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 16px;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 6px;
+  flex-shrink: 0;
+  line-height: 1;
+  transition: all 0.15s;
+}
+.del-btn:hover { color: var(--red); background: rgba(240,80,80,0.1); }
+
+.empty {
+  text-align: center;
+  padding: 48px 16px;
+  color: var(--text-muted);
+}
+.empty-icon { font-size: 40px; margin-bottom: 12px; }
+.empty p { font-size: 14px; line-height: 1.7; }
+
+/* Float button */
+#fab {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: var(--green);
+  color: #0d1a12;
+  border: none;
+  font-size: 28px;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(78,203,113,0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  transition: all 0.2s;
+}
+#fab:hover { transform: scale(1.1); box-shadow: 0 6px 28px rgba(78,203,113,0.5); }
+#fab:active { transform: scale(0.95); }
+
+/* Modal */
+#modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  z-index: 200;
+  align-items: flex-end;
+  justify-content: center;
+}
+#modal-overlay.open { display: flex; }
+#modal {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius) var(--radius) 0 0;
+  padding: 24px 20px 32px;
+  width: 100%;
+  max-width: 520px;
+  animation: slideup 0.25s ease;
+}
+@keyframes slideup { from { transform: translateY(100%); } to { transform: translateY(0); } }
+#modal h3 {
+  font-family: 'Nunito', sans-serif;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--green);
+  margin-bottom: 16px;
+  display: flex; align-items: center; gap: 8px;
+}
+.modal-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.modal-time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.modal-favs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.modal-fav-chip {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 5px 12px;
+  font-size: 12px;
+  color: var(--text-dim);
+  cursor: pointer;
+}
+.modal-fav-chip:hover { border-color: var(--green-dim); color: var(--text); }
+.modal-hint { font-size: 11px; color: var(--text-muted); margin-bottom: 12px; }
+.modal-btns { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+.cancel-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  padding: 12px;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.cancel-btn:hover { background: var(--surface2); }
+</style>
+</head>
+<body>
+
+<div id="flash-alert">⚠️ 蘑菇即將重生！立刻點擊！⚠️</div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-icon">🍄</div>
+    <h1>皮克敏蘑菇助手</h1>
+    <p>Pikmin Bloom 重生計時器</p>
+    <button id="test-bell-btn" onclick="testBell()" style="margin-top:12px; background:transparent; border:1px solid var(--green-dim); border-radius:20px; padding:6px 16px; color:var(--text-dim); font-size:12px; cursor:pointer; font-family:inherit; transition:all 0.15s;">
+      🔔 測試鈴聲
+    </button>
+  </div>
+
+  <!-- Favourites -->
+  <div class="section-label">常用地點</div>
+  <div class="favs-scroll" id="favs-bar">
+    <button class="fav-add-btn" onclick="promptAddFav()">＋ 新增地點</button>
+  </div>
+
+  <!-- Quick add card -->
+  <div class="input-card">
+    <div class="section-label" style="margin-bottom:12px">快速新增</div>
+    <div class="input-grid">
+      <div class="field">
+        <label>蘑菇名稱／地點</label>
+        <input type="text" id="q-loc" placeholder="例：公園大樹旁" />
+      </div>
+      <div class="field">
+        <label>遊戲剩餘時間</label>
+        <div class="time-row">
+          <input type="number" id="q-min" placeholder="分" min="0" max="59" />
+          <input type="number" id="q-sec" placeholder="秒" min="0" max="59" />
+        </div>
+      </div>
+    </div>
+    <button class="add-btn" onclick="addFromCard()">＋ 加入計時清單</button>
+  </div>
+
+  <!-- List -->
+  <div class="list-meta">
+    <span id="list-count">尚無計時項目</span>
+    <button onclick="clearDone()">清除已重生</button>
+  </div>
+  <div id="entry-list"></div>
+</div>
+
+<!-- FAB -->
+<button id="fab" onclick="openModal()" title="快速新增">＋</button>
+
+<!-- Modal -->
+<div id="modal-overlay" onclick="closeModal(event)">
+  <div id="modal">
+    <h3>🍄 新增蘑菇計時</h3>
+    <div class="modal-favs" id="modal-favs"></div>
+    <div class="modal-grid">
+      <div class="field" style="grid-column:1/-1">
+        <label>蘑菇名稱／地點</label>
+        <input type="text" id="m-loc" placeholder="例：便利商店對面" />
+      </div>
+    </div>
+    <div class="field" style="margin-bottom:10px">
+      <label>遊戲中顯示的剩餘時間（系統會自動 +5 分鐘）</label>
+    </div>
+    <div class="modal-time-row">
+      <div class="field">
+        <label>剩餘分鐘</label>
+        <input type="number" id="m-min" placeholder="0" min="0" max="59" />
+      </div>
+      <div class="field">
+        <label>剩餘秒數</label>
+        <input type="number" id="m-sec" placeholder="0" min="0" max="59" />
+      </div>
+    </div>
+    <p class="modal-hint">💡 例：遊戲顯示剩餘 12 分 13 秒 → 重生時刻 = 現在 + 12 分 13 秒 + 5 分鐘</p>
+    <div class="modal-btns">
+      <button class="cancel-btn" onclick="closeModalDirect()">取消</button>
+      <button class="add-btn" onclick="addFromModal()">＋ 加入計時</button>
+    </div>
+  </div>
+</div>
+
+<!-- Bell sound via Web Audio -->
+<script>
+let entries = JSON.parse(localStorage.getItem('pik_entries') || '[]');
+let favs = JSON.parse(localStorage.getItem('pik_favs') || '["公園大樹","巷口電線桿","便利商店旁"]');
+let alertedIds = new Set();
+let removingIds = new Set();
+
+const RESPAWN_EXTRA = 5 * 60 * 1000;
+const WARN_MS = 10000;
+
+function save() {
+  localStorage.setItem('pik_entries', JSON.stringify(entries));
+  localStorage.setItem('pik_favs', JSON.stringify(favs));
+}
+
+function testBell() {
+  const btn = document.getElementById('test-bell-btn');
+  playBell();
+  btn.textContent = '🔔 鈴聲播放中…';
+  btn.style.color = 'var(--green)';
+  btn.style.borderColor = 'var(--green)';
+  setTimeout(() => {
+    btn.textContent = '✅ 有聽到嗎？';
+  }, 700);
+  setTimeout(() => {
+    btn.textContent = '🔔 測試鈴聲';
+    btn.style.color = 'var(--text-dim)';
+    btn.style.borderColor = 'var(--green-dim)';
+  }, 3000);
+}
+
+function playBell() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.15, 0.3].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime + delay);
+      osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + delay + 0.4);
+      gain.gain.setValueAtTime(0.5, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.5);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.5);
+    });
+  } catch(e) {}
+}
+
+function updateTitle() {
+  const now = Date.now();
+  const active = entries.filter(e => e.respawn > now && !removingIds.has(e.id));
+  if (!active.length) { document.title = '🍄 皮克敏蘑菇助手'; return; }
+  active.sort((a,b) => a.respawn - b.respawn);
+  const left = Math.max(0, active[0].respawn - now);
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  document.title = `🍄 ${m}:${s.toString().padStart(2,'0')} — 蘑菇助手`;
+}
+
+function fmtCountdown(ms) {
+  if (ms <= 0) return '已重生';
+  const m = Math.floor(ms / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  if (m > 0) return `${m}:${s.toString().padStart(2,'0')}`;
+  return `${s}秒`;
+}
+
+function fmtRespawnTime(ts) {
+  const d = new Date(ts);
+  return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}:${d.getSeconds().toString().padStart(2,'0')} 重生`;
+}
+
+function addEntry(loc, gameMinLeft, gameSecLeft) {
+  const totalMs = ((parseInt(gameMinLeft)||0) * 60 + (parseInt(gameSecLeft)||0)) * 1000 + RESPAWN_EXTRA;
+  const respawn = Date.now() + totalMs;
+  entries.push({ id: Date.now(), loc: loc || '未命名', respawn });
+  save();
+  render();
+}
+
+function addFromCard() {
+  const loc = document.getElementById('q-loc').value.trim();
+  const m = document.getElementById('q-min').value;
+  const s = document.getElementById('q-sec').value;
+  addEntry(loc, m, s);
+  document.getElementById('q-loc').value = '';
+  document.getElementById('q-min').value = '';
+  document.getElementById('q-sec').value = '';
+}
+
+function addFromModal() {
+  const loc = document.getElementById('m-loc').value.trim();
+  const m = document.getElementById('m-min').value;
+  const s = document.getElementById('m-sec').value;
+  addEntry(loc, m, s);
+  closeModalDirect();
+}
+
+function removeEntry(id) {
+  entries = entries.filter(e => e.id !== id);
+  save(); render();
+}
+
+function clearDone() {
+  entries = entries.filter(e => e.respawn > Date.now());
+  removingIds.clear();
+  save(); render();
+}
+
+// Favs
+function renderFavs() {
+  const bar = document.getElementById('favs-bar');
+  const mf = document.getElementById('modal-favs');
+  const chips = favs.map(f => `
+    <span class="fav-chip" onclick="pickFav('${f.replace(/'/g,"\\'")}')">
+      📍 ${f}
+      <span class="fav-del" onclick="deleteFav(event,'${f.replace(/'/g,"\\'")}')">✕</span>
+    </span>`).join('');
+  bar.innerHTML = chips + `<button class="fav-add-btn" onclick="promptAddFav()">＋ 新增地點</button>`;
+  if (mf) mf.innerHTML = favs.map(f => `<button class="modal-fav-chip" onclick="pickModalFav('${f.replace(/'/g,"\\'")}')">📍 ${f}</button>`).join('');
+}
+
+function pickFav(name) { document.getElementById('q-loc').value = name; }
+function pickModalFav(name) { document.getElementById('m-loc').value = name; }
+
+function promptAddFav() {
+  const name = prompt('輸入常用地點名稱：');
+  if (name && name.trim() && !favs.includes(name.trim())) {
+    favs.unshift(name.trim());
+    if (favs.length > 15) favs.pop();
+    save(); renderFavs();
+  }
+}
+
+function deleteFav(e, name) {
+  e.stopPropagation();
+  favs = favs.filter(f => f !== name);
+  save(); renderFavs();
+}
+
+// Modal
+function openModal() {
+  renderFavs();
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => document.getElementById('m-loc').focus(), 100);
+}
+function closeModal(e) {
+  if (e.target === document.getElementById('modal-overlay')) closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('m-loc').value = '';
+  document.getElementById('m-min').value = '';
+  document.getElementById('m-sec').value = '';
+}
+
+// Render
+function render() {
+  const now = Date.now();
+  const sorted = [...entries].sort((a,b) => a.respawn - b.respawn);
+  const list = document.getElementById('entry-list');
+  const countEl = document.getElementById('list-count');
+
+  // Check alerts
+  sorted.forEach(e => {
+    const left = e.respawn - now;
+    if (left > 0 && left <= WARN_MS && !alertedIds.has(e.id)) {
+      alertedIds.add(e.id);
+      playBell();
+      const flash = document.getElementById('flash-alert');
+      flash.textContent = `⚠️ 【${e.loc}】即將重生！立刻點擊！⚠️`;
+      flash.style.display = 'block';
+      setTimeout(() => flash.style.display = 'none', 8000);
+    }
+    // Schedule auto-remove 10s after respawn
+    if (left <= 0 && left > -10000 && !removingIds.has(e.id)) {
+      removingIds.add(e.id);
+      setTimeout(() => {
+        entries = entries.filter(x => x.id !== e.id);
+        removingIds.delete(e.id);
+        save(); render();
+      }, 10000 - Math.abs(left));
+    }
+  });
+
+  if (!sorted.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">🌿</div><p>目前沒有進行中的計時<br>輸入遊戲剩餘時間來開始追蹤吧！</p></div>`;
+    countEl.textContent = '尚無計時項目';
+    updateTitle();
+    return;
+  }
+
+  countEl.textContent = `共 ${sorted.length} 筆計時中`;
+
+  list.innerHTML = sorted.map(e => {
+    const left = e.respawn - now;
+    const done = left <= 0;
+    const urgent = !done && left <= WARN_MS;
+    const cls = done ? 'done' : urgent ? 'urgent' : '';
+    const cdClass = done ? 'done' : urgent ? 'urgent' : '';
+    const icon = done ? '✅' : urgent ? '⚡' : '🍄';
+    const badgeText = done ? '已重生' : urgent ? '即將重生!' : '';
+    const badgeCls = done ? 'done' : 'urgent';
+    return `<div class="entry ${cls}">
+      <span class="entry-icon">${icon}</span>
+      <div class="entry-info">
+        <div class="entry-name">${e.loc}${badgeText ? `<span class="entry-badge ${badgeCls}">${badgeText}</span>` : ''}</div>
+        <div class="entry-sub">${fmtRespawnTime(e.respawn)}</div>
+      </div>
+      <div class="entry-countdown ${cdClass}">${fmtCountdown(left)}</div>
+      <button class="del-btn" onclick="removeEntry(${e.id})">✕</button>
+    </div>`;
+  }).join('');
+
+  updateTitle();
+}
+
+renderFavs();
+render();
+setInterval(render, 1000);
+
+// Keyboard shortcut: press + or N to open modal
+document.addEventListener('keydown', e => {
+  if ((e.key === '+' || e.key === 'n') && document.activeElement.tagName !== 'INPUT') openModal();
+});
+</script>
+</body>
+</html>
